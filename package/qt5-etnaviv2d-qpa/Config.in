@@ -35,3 +35,9 @@ config BR2_PACKAGE_QT5_ETNAVIV2D_QPA
 	  Also selects Mesa softpipe as the EGL/GLES/GBM provider so
 	  Weston's DRM backend builds with DMA-BUF import support
 	  (BUILD_DRM_GBM) for use with its pixman renderer.
+
+config BR2_PACKAGE_QT5_ETNAVIV2D_QPA_DEMOS
+	bool "install demos"
+	depends on BR2_PACKAGE_QT5_ETNAVIV2D_QPA
+	help
+	  Build and install the demos into /usr/bin.
