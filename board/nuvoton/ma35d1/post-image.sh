@@ -55,39 +55,12 @@ make_signed_fit() {
 
 	(
 		cd "${bindir}" || exit 1
-		sed "s|LINUX_VERSION|<${linux_ver}>|g" "${PROJECT_DIR}/rollback/Image.its" > Image.its || exit 1
 		cp -f "${MACHINE}.dtb" Image.dtb || exit 1
-		cp -f u-boot.dtb u-boot-fit.dtb || exit 1
+		sed "s|LINUX_VERSION|<${linux_ver}>|g" "${PROJECT_DIR}/rollback/Image.its" > Image.its || exit 1
 		rm -f Image.fit
-		"${HOST_DIR}/bin/mkimage" -f Image.its -K u-boot-fit.dtb -k keys/ -r Image.fit || exit 1
-		# Detect a host mkimage built without FIT signature support.
-		"${HOST_DIR}/bin/fdtget" u-boot-fit.dtb /signature/key-dev required >/dev/null || exit 1
-		cat u-boot-nodtb.bin u-boot-fit.dtb > u-boot.bin.new || exit 1
-		mv u-boot.bin.new u-boot.bin || exit 1
-	)
+		"${HOST_DIR}/bin/mkimage" -f Image.its -k keys/ -r Image.fit || exit 1
+	) || return 1
 }
-# TF-A has already packaged BL33 before post-image runs. Replace only BL33
-# so that the booted U-Boot contains the key used to verify Image.fit.
-refresh_signed_fip() (
-	set -e
-	local workdir
-	workdir=$(mktemp -d "${BINARIES_DIR}/.signed-fip.XXXXXX")
-	trap 'rm -rf "${workdir}"' EXIT
-	cd "${workdir}"
-	mkdir fip
-	cp "${BINARIES_DIR}/u-boot.bin" fip/enc.bin
-	"${HOST_DIR}/bin/jq" --arg aes "${AES_KEY}" --arg ecdsa "${ECDSA_KEY}" \
-		'.header.aeskey = $aes | .header.ecdsakey = $ecdsa' \
-		"${PROJECT_DIR}/rollback/nuwriter/en_fip.json" > fip/en_fip.json
-	"${HOST_DIR}/bin/nuwriter.py" -c fip/en_fip.json > conversion.log
-	cat conv/enc_enc.bin conv/header.bin > fip/enc_u-boot.bin
-	"${HOST_DIR}/bin/ma35-fiptool" update --nt-fw fip/enc_u-boot.bin \
-		--out fip.bin "${BINARIES_DIR}/fip.bin"
-	mkdir -p "${BINARIES_DIR}/fip"
-	cp fip/enc_u-boot.bin "${BINARIES_DIR}/fip/enc_u-boot.bin"
-	mv fip.bin "${BINARIES_DIR}/fip.bin"
-)
-
 #
 # dtb_list extracts the list of DTB files from BR2_LINUX_KERNEL_INTREE_DTS_NAME
 # in ${BR_CONFIG}, then prints the corresponding list of file names for the
@@ -678,7 +651,6 @@ main()
 			echo "Image.fit exceeds the 24 MiB A/B kernel slot." >&2
 			exit 1
 		fi
-		refresh_signed_fip
 	fi
 
 	if [[ $(echo $UBOOT_DTB_NAME | grep "spinand") != "" ]]
