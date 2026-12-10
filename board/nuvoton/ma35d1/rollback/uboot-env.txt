@@ -25,7 +25,7 @@ kernelmem=256M
 memargs=mem=${kernelmem}
 mmc_block=mmcblk1p1
 spinand_ubiblock=9
-nand_ubiblock=4
+nand_ubiblock=4,2048
 spinor_bootargs=root=/dev/mtdblock2 rootfstype=jffs2
 spinor_boot=sf probe 0 18000000; sf read ${kernel_addr_r} kernel; sf read ${fdt_addr_r} device-tree;
 mmc_fit_addr_a=0x1800
