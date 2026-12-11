@@ -45,7 +45,11 @@ class InitSystemSystemdBase(InitSystemBase):
                 for line in output
                 if line.strip().startswith("Tainted: ")
             ][0]
-            raise RuntimeError(f"Tainted flags: {tainted_flags}")
+            # The prebuilt kernel is version 5.10, which is the lower
+            # bound for systemd support as of v260. Ignore
+            # "old-kernel" taint as long as it is the only flag.
+            if tainted_flags != "old-kernel":
+                raise RuntimeError(f"Tainted flags: {tainted_flags}")
         except IndexError:
             # No tainted flag \o/
             pass
